@@ -49,6 +49,10 @@
 ```text
 .
 ├── README.md                              # 项目总览与使用手册
+├── start_ui.bat                           # Windows 双击一键启动本地 Web 控制台
+├── ui/
+│   ├── server.py                          # 零依赖 Python 标准库本地后端（仅监听 127.0.0.1:18080）
+│   └── index.html                         # 现代深色单页控制台（状态监控、一键测通、自启管理、部署向导）
 ├── docs/
 │   ├── ARCHITECTURE.md                    # 深度架构原理、各层职责与安全边界
 │   └── S2_DEPLOY_GUIDE.md                 # 第二台（及更多）Linux 服务器部署指南
@@ -63,13 +67,24 @@
     ├── windows_rollback_routing.ps1       # Windows 路由一键回滚
     ├── windows_step4_merge_clash.ps1      # 自动生成随机密码并合并监听器到 Clash Verge Merge.yaml
     ├── windows_step4_firewall.ps1         # 校验仅回环监听并创建防火墙规则阻断内核走校园网
-    ├── push_s1_proxy_env.ps1              # 安全写入 0600 权限的 proxy.env 到 S1（不打印密码）
-    ├── start_tunnel_s1.ps1                # 启动 S1 OpenSSH StreamLocal 反向隧道
-    ├── deploy_s1.sh                       # S1 部署基础隔离入口（systemd-socket-proxyd + nft ACL）
-    ├── upgrade_s1_tproxy.sh               # S1 升级为按 UID 全透明代理（redsocks + DNS + output_nat）
-    ├── test_s1_isolation.sh               # S1 非授权用户隔离验收测试脚本
-    └── rollback_s1_tproxy.sh              # S1 透明代理层一键回滚
+    ├── tunnel_keeper.ps1                  # 防多开、断网自动重连的 SSH 反向隧道后台守护脚本
+    ├── windows_register_autostart.ps1     # 注册/卸载 Windows 开机登录静默自启计划任务
+    ├── push_s1_proxy_env.ps1              # 安全写入 0600 权限的 proxy.env 到目标服务器（不打印密码）
+    ├── start_tunnel_s1.ps1                # 手动前台启动 OpenSSH StreamLocal 反向隧道
+    ├── deploy_s1.sh                       # Linux 部署基础隔离入口（systemd-socket-proxyd + nft ACL）
+    ├── upgrade_s1_tproxy.sh               # Linux 升级为按 UID 全透明代理（redsocks + DNS + output_nat）
+    ├── test_s1_isolation.sh               # Linux 非授权用户隔离验收测试脚本
+    └── rollback_s1_tproxy.sh              # Linux 透明代理层一键回滚
 ```
+
+---
+
+## 本地 Web 控制台（推荐日常使用）
+
+直接双击项目根目录的 `start_ui.bat`（或运行 `python ui/server.py`），浏览器会自动打开 `http://127.0.0.1:18080`：
+- **零第三方依赖**（仅需 Python 3 标准库），严格只监听本机回环 `127.0.0.1` 并内置随机 CSRF Token 保护。
+- **个人配置隔离**：你的服务器 IP、用户名、网卡名仅保存在本机 `~/.research-mobile/ui-config.json`，不会写入项目仓库。
+- **核心功能**：Windows 双网卡/Clash/防火墙实时绿灯监控、一键测通 OpenAI 透明代理、一键启停隧道与开关开机自启计划任务、查看隧道实时日志、新增服务器自动只读审计与部署包上传向导。
 
 ---
 

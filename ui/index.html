@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>solo-uid-proxy 控制台</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2e;
+      --panel-2: #17213a;
+      --border: #253252;
+      --text: #e6edf7;
+      --muted: #8ea0c0;
+      --accent: #4f8cff;
+      --accent-hover: #3b78f0;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #13203d 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #4f8cff, #22c55e);
+      display: grid; place-items: center; font-weight: 800; color: #07101f; font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #1c2947; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    button.danger:hover { background: rgba(239, 68, 68, 0.18); border-color: var(--err); }
+    button.sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+    .card {
+      background: rgba(18, 26, 46, 0.92); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+    }
+    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .card-title { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid transparent;
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .pill.warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .pill.err { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .kv { display: grid; grid-template-columns: 112px 1fr; gap: 6px 10px; font-size: 12.5px; }
+    .k { color: var(--muted); }
+    .v { font-family: var(--mono); word-break: break-all; }
+    .sec-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 22px 0 12px; font-size: 15px; font-weight: 600;
+    }
+    .srv-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(37, 50, 82, 0.7); }
+    .test-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 9px;
+      background: #0d1426; border: 1px solid #1f2b47; font-family: var(--mono); font-size: 12px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: #0d1426; border: 1px solid var(--border); color: var(--text); font-size: 13px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .log-panel {
+      margin-top: 22px; background: #090e1c; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .log-hd {
+      padding: 10px 14px; background: #10182c; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600;
+    }
+    pre {
+      margin: 0; padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+      max-height: 280px; overflow: auto; white-space: pre-wrap; color: #cbd5e1;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(3, 6, 15, 0.72); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    }
+    .cmd-box {
+      background: #090e1c; border: 1px solid #223052; border-radius: 8px; padding: 8px 10px;
+      font-family: var(--mono); font-size: 11.5px; margin: 6px 0 10px; word-break: break-all;
+    }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: #1b2847; border: 1px solid var(--accent);
+      color: var(--text); padding: 10px 15px; border-radius: 10px; font-size: 13px; display: none; z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">SU</div>
+        <div>
+          <h1>solo-uid-proxy 控制台</h1>
+          <div class="sub">Windows 双网卡分流 · SSH StreamLocal · Linux 按 UID 透明代理（仅监听 127.0.0.1）</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="openWinModal()">校园网网卡 / 路由设置</button>
+        <button class="primary" onclick="openAddModal()">+ 添加服务器</button>
+        <button onclick="refreshAll()">刷新状态</button>
+      </div>
+    </header>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">Windows 双网卡与默认出口</div>
+          <span id="routeBadge" class="pill warn"><span class="dot"></span>检测中</span>
+        </div>
+        <div id="adapterList" class="kv"><div class="k">状态</div><div class="v">加载中...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">Clash Verge 独立监听端口</div>
+          <span id="clashBadge" class="pill warn"><span class="dot"></span>检测中</span>
+        </div>
+        <div id="portList" class="kv"><div class="k">状态</div><div class="v">加载中...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">防回退防火墙 & 快捷维护</div>
+          <span id="fwBadge" class="pill warn"><span class="dot"></span>检测中</span>
+        </div>
+        <div id="fwInfo" class="kv" style="margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="sm" onclick="runWinAction('apply_firewall')">更新防火墙规则</button>
+          <button class="sm danger" onclick="runWinAction('rollback_routing')">回滚默认路由</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">
+      <span>Linux 服务器列表</span>
+      <span class="sub" id="serverCount"></span>
+    </div>
+    <div id="serverGrid" class="grid-2"></div>
+
+    <div class="log-panel">
+      <div class="log-hd">
+        <span id="logTitle">运行日志与命令输出</span>
+        <button class="sm" onclick="document.getElementById('logBody').textContent='(已清空)'">清空</button>
+      </div>
+      <pre id="logBody">就绪。点击上方任意服务器的“一键测通”或“查看日志”查看实时输出。</pre>
+    </div>
+  </div>
+
+  <!-- Add / Edit Server Modal -->
+  <div id="serverModal" class="modal-bg">
+    <div class="modal">
+      <div class="card-hd">
+        <div class="card-title" id="modalTitle">添加 / 编辑 Linux 服务器</div>
+        <button class="sm" onclick="closeModal('serverModal')">关闭</button>
+      </div>
+      <div class="form-row">
+        <div><label>标签 (唯一, 如 S1 / S2)</label><input id="fTag" placeholder="S1" /></div>
+        <div><label>备注名</label><input id="fName" placeholder="GPU 服务器 1" /></div>
+      </div>
+      <div class="form-row">
+        <div><label>校园内网 IP</label><input id="fHost" placeholder="172.x.x.x" /></div>
+        <div><label>SSH 端口</label><input id="fPort" type="number" value="22" /></div>
+      </div>
+      <div class="form-row">
+        <div><label>目标用户名</label><input id="fUser" placeholder="researcher" /></div>
+        <div><label>真实 UID (可点下方自动审计填入)</label><input id="fUid" type="number" placeholder="1001" /></div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Windows 监听槽位</label>
+          <select id="fSlot" onchange="syncListenerPort()">
+            <option value="S1">S1 (127.0.0.1:17898)</option>
+            <option value="S2">S2 (127.0.0.1:17899)</option>
+          </select>
+        </div>
+        <div><label>Windows 监听端口</label><input id="fWinPort" type="number" value="17898" /></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button onclick="auditModalServer()">只读审计自动获取 UID</button>
+        <button class="primary" onclick="saveModalServer()">保存服务器</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Windows Adapter / Routing Modal -->
+  <div id="winModal" class="modal-bg">
+    <div class="modal">
+      <div class="card-hd">
+        <div class="card-title">Windows 校园网网卡与路由切换</div>
+        <button class="sm" onclick="closeModal('winModal')">关闭</button>
+      </div>
+      <p class="sub" style="margin-top:0;line-height:1.5;">
+        支持在“有线连校园网 + 手机热点”与“Wi-Fi 连校园网 + 手机 USB 共享”之间快速切换。应用时会弹出 UAC 提权确认。
+      </p>
+      <div class="form-row">
+        <div><label>校园网网卡名 (如 以太网 3 / WLAN 2)</label><input id="wCampus" /></div>
+        <div><label>校园网网关 (同网段可留空)</label><input id="wGw" placeholder="172.x.x.254" /></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>跨网段目标服务器 IP (写入 /32 主机路由)</label>
+        <input id="wSrvIp" placeholder="例如 172.16.x.x" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button onclick="saveWinConfig()">仅保存设置</button>
+        <button class="primary" onclick="applyWinRouting()">应用路由分流 (需 UAC)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deploy Wizard Modal -->
+  <div id="deployModal" class="modal-bg">
+    <div class="modal">
+      <div class="card-hd">
+        <div class="card-title" id="deployTitle">服务器部署命令</div>
+        <button class="sm" onclick="closeModal('deployModal')">关闭</button>
+      </div>
+      <div id="deployContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CSRF = "__SOLO_CSRF_TOKEN__";
+    let appConfig = { campusAdapter: "以太网", campusGateway: "", servers: [] };
+    let winStatus = {};
+    let editIndex = -1;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function setLog(title, text) {
+      document.getElementById("logTitle").textContent = title;
+      document.getElementById("logBody").textContent = text || "(无输出)";
+    }
+
+    async function api(path, body = null) {
+      const opts = body ? {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Solo-Token": CSRF },
+        body: JSON.stringify(body)
+      } : { method: "GET" };
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    function pill(cls, text) {
+      return `<span class="pill ${cls}"><span class="dot"></span>${text}</span>`;
+    }
+
+    async function refreshAll() {
+      const [cfg, st] = await Promise.all([api("/api/config"), api("/api/status")]);
+      appConfig = cfg;
+      winStatus = st;
+      renderWindows();
+      renderServers();
+    }
+
+    function renderWindows() {
+      const adapters = winStatus.adapters || [];
+      const routes = winStatus.defaultRoutes || [];
+      const campus = adapters.find(a => a.name === appConfig.campusAdapter);
+      const routeOk = routes.length > 0 && routes.every(r => r.interface !== appConfig.campusAdapter);
+      const rb = document.getElementById("routeBadge");
+      rb.className = "pill " + (routeOk ? "ok" : "warn");
+      rb.innerHTML = `<span class="dot"></span>${routeOk ? "已分流" : "需检查"}`;
+
+      let aHtml = "";
+      for (const a of adapters) {
+        const tag = a.name === appConfig.campusAdapter ? " [校园口]" : "";
+        aHtml += `<div class="k">${a.name}${tag}</div><div class="v">${a.ipv4 || "-"} (IgnoreDef=${a.ignoreDefaultRoutes})</div>`;
+      }
+      const defStr = routes.map(r => `${r.interface} → ${r.nextHop}`).join(" | ") || "无默认路由";
+      aHtml += `<div class="k">默认外网路由</div><div class="v">${defStr}</div>`;
+      document.getElementById("adapterList").innerHTML = aHtml;
+
+      const ports = winStatus.ports || [];
+      const p1 = ports.find(p => p.port === 17898);
+      const p2 = ports.find(p => p.port === 17899);
+      const allLoop = ports.every(p => p.address === "127.0.0.1" || p.address === "::1");
+      const cb = document.getElementById("clashBadge");
+      cb.className = "pill " + (p1 && p2 && allLoop ? "ok" : "warn");
+      cb.innerHTML = `<span class="dot"></span>${p1 && p2 && allLoop ? "仅回环正常" : "需检查"}`;
+
+      document.getElementById("portList").innerHTML = ports.length
+        ? ports.map(p => `<div class="k">端口 ${p.port}</div><div class="v">${p.address}:${p.port} (PID ${p.pid})</div>`).join("")
+        : `<div class="k">监听</div><div class="v">未检测到 7897/17898/17899</div>`;
+
+      const fw = winStatus.firewall || {};
+      const fb = document.getElementById("fwBadge");
+      const fwOk = fw.exists && fw.enabled === "True" && fw.action === "Block";
+      fb.className = "pill " + (fwOk ? "ok" : "err");
+      fb.innerHTML = `<span class="dot"></span>${fwOk ? "已阻断回退" : "未配置"}`;
+      document.getElementById("fwInfo").innerHTML = `
+        <div class="k">规则名</div><div class="v">ResearchMobile-Block-Core-Campus</div>
+        <div class="k">当前校园口</div><div class="v">${appConfig.campusAdapter}</div>
+      `;
+    }
+
+    function renderServers() {
+      const grid = document.getElementById("serverGrid");
+      const list = appConfig.servers || [];
+      document.getElementById("serverCount").textContent = `共 ${list.length} 台`;
+      const tasks = winStatus.tasks || [];
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="card"><div class="sub">尚未配置服务器，请点击右上角 <b>+ 添加服务器</b>。</div></div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((s, idx) => {
+        const tName = `ResearchMobile-Tunnel-${s.tag}`;
+        const task = tasks.find(t => t.name === tName);
+        const tState = task ? task.state : "未注册";
+        const badge = tState === "Running" ? pill("ok", "隧道 Running") :
+                      task ? pill("warn", `任务 ${tState}`) : pill("err", "未注册自启");
+        return `
+          <div class="card" id="srv-card-${idx}">
+            <div class="card-hd">
+              <div class="card-title">${s.name || s.tag} <span class="sub">(${s.tag})</span></div>
+              ${badge}
+            </div>
+            <div class="kv">
+              <div class="k">内网地址</div><div class="v">${s.user}@${s.host}:${s.sshPort || 22}</div>
+              <div class="k">目标 UID</div><div class="v">${s.uid || "未审计"} (/run/research-mobile-${s.uid || "?"}/proxy.sock)</div>
+              <div class="k">Windows 端口</div><div class="v">127.0.0.1:${s.listenerPort} (槽位 ${s.slot || s.tag})</div>
+            </div>
+            <div id="test-res-${idx}" class="test-box" style="display:none;"></div>
+            <div class="srv-actions">
+              <button class="sm primary" onclick="testServer(${idx})">一键测通</button>
+              <button class="sm" onclick="doTunnel(${idx}, 'start')">启动隧道</button>
+              <button class="sm" onclick="doTunnel(${idx}, 'stop')">停止隧道</button>
+              <button class="sm" onclick="doTunnel(${idx}, '${task ? "uninstall" : "register"}')">${task ? "取消自启" : "注册开机自启"}</button>
+              <button class="sm" onclick="viewLog('${s.tag}')">查看日志</button>
+              <button class="sm" onclick="prepareDeploy(${idx})">推送部署包</button>
+              <button class="sm" onclick="openEditModal(${idx})">编辑</button>
+              <button class="sm danger" onclick="deleteServer(${idx})">删除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function testServer(idx) {
+      const s = appConfig.servers[idx];
+      const box = document.getElementById(`test-res-${idx}`);
+      box.style.display = "flex";
+      box.innerHTML = "正在测试 SSH、4 个服务与 OpenAI 透明代理...";
+      const r = await api("/api/server/test", s);
+      const svcs = (r.services || "").split(",").filter(Boolean);
+      const allActive = svcs.length === 4 && svcs.every(x => x === "active");
+      box.innerHTML = `
+        ${pill(r.sshok ? "ok" : "err", "SSH " + (r.sshok ? "通" : "断"))}
+        ${pill(r.sock === "YES" ? "ok" : "err", "Socket " + (r.sock || "?"))}
+        ${pill(allActive ? "ok" : "warn", "服务 " + (allActive ? "4/4 active" : (r.services || "异常")))}
+        ${pill(r.example === "200" ? "ok" : "err", "example " + (r.example || "000"))}
+        ${pill(r.openai === "401" || r.openai === "200" ? "ok" : "err", "OpenAI " + (r.openai || "000"))}
+      `;
+      setLog(`实时测通 · ${s.tag} (${s.host})`, (r.raw || "") + (r.stderr ? "\n[stderr]\n" + r.stderr : ""));
+    }
+
+    async function doTunnel(idx, action) {
+      const s = appConfig.servers[idx];
+      toast(`正在执行 ${action} (${s.tag})...`);
+      const r = await api("/api/tunnel/action", { ...s, action });
+      setLog(`隧道操作 · ${s.tag} (${action})`, (r.output || "") + (r.stderr ? "\n" + r.stderr : ""));
+      toast(r.ok ? "操作完成" : "操作失败，请看底部日志");
+      setTimeout(refreshAll, 1200);
+    }
+
+    async function viewLog(tag) {
+      const r = await api(`/api/tunnel/log?tag=${encodeURIComponent(tag)}`);
+      setLog(`隧道日志 · tunnel-${tag}.log`, r.log || r.stderr);
+    }
+
+    async function prepareDeploy(idx) {
+      const s = appConfig.servers[idx];
+      toast(`正在生成并上传 ${s.tag} 部署包...`);
+      const r = await api("/api/server/prepare", s);
+      setLog(`部署包上传 · ${s.tag}`, r.logs || r.stderr);
+      if (r.ok && r.commands) {
+        document.getElementById("deployTitle").textContent = `${s.tag} (${s.host}) 部署命令`;
+        document.getElementById("deployContent").innerHTML = `
+          <p class="sub">文件已自动上传至 <code>~/research-mobile-deploy/</code>，请在 PowerShell 按顺序执行以下 <code>sudo</code> 命令：</p>
+          <label>1. 部署基础隔离入口 (systemd + nftables ACL)</label>
+          <div class="cmd-box">${r.commands.deployBase}</div>
+          <label>2. 注册/启动 Windows 隧道后，升级为按 UID 全透明代理</label>
+          <div class="cmd-box">${r.commands.upgradeTproxy}</div>
+          <label>3. 开启 Linux 开机自启</label>
+          <div class="cmd-box">${r.commands.enableAutostart}</div>
+        `;
+        document.getElementById("deployModal").classList.add("open");
+      } else {
+        toast("部署包上传失败，请查看底部日志");
+      }
+    }
+
+    function syncListenerPort() {
+      const slot = document.getElementById("fSlot").value;
+      document.getElementById("fWinPort").value = slot === "S1" ? 17898 : 17899;
+    }
+
+    function openAddModal() {
+      editIndex = -1;
+      document.getElementById("modalTitle").textContent = "添加 Linux 服务器";
+      document.getElementById("fTag").value = `S${(appConfig.servers || []).length + 1}`;
+      document.getElementById("fName").value = "";
+      document.getElementById("fHost").value = "";
+      document.getElementById("fPort").value = "22";
+      document.getElementById("fUser").value = "";
+      document.getElementById("fUid").value = "";
+      document.getElementById("fSlot").value = "S2";
+      syncListenerPort();
+      document.getElementById("serverModal").classList.add("open");
+    }
+
+    function openEditModal(idx) {
+      editIndex = idx;
+      const s = appConfig.servers[idx];
+      document.getElementById("modalTitle").textContent = `编辑服务器 · ${s.tag}`;
+      document.getElementById("fTag").value = s.tag;
+      document.getElementById("fName").value = s.name || "";
+      document.getElementById("fHost").value = s.host;
+      document.getElementById("fPort").value = s.sshPort || 22;
+      document.getElementById("fUser").value = s.user;
+      document.getElementById("fUid").value = s.uid || "";
+      document.getElementById("fSlot").value = s.slot || "S1";
+      document.getElementById("fWinPort").value = s.listenerPort || 17898;
+      document.getElementById("serverModal").classList.add("open");
+    }
+
+    async function auditModalServer() {
+      const host = document.getElementById("fHost").value.trim();
+      const user = document.getElementById("fUser").value.trim();
+      const sshPort = Number(document.getElementById("fPort").value || 22);
+      if (!host || !user) return toast("请先填写 IP 和用户名");
+      toast("正在通过 SSH 只读审计...");
+      const r = await api("/api/server/audit", { host, user, sshPort });
+      setLog(`只读审计 · ${user}@${host}`, (r.output || "") + (r.stderr ? "\n" + r.stderr : ""));
+      if (r.parsed && r.parsed.uid) {
+        document.getElementById("fUid").value = r.parsed.uid;
+        toast(`审计成功：UID = ${r.parsed.uid}`);
+      } else {
+        toast("审计未解析到 UID，请查看底部日志");
+      }
+    }
+
+    async function saveModalServer() {
+      const item = {
+        tag: document.getElementById("fTag").value.trim(),
+        name: document.getElementById("fName").value.trim(),
+        host: document.getElementById("fHost").value.trim(),
+        sshPort: Number(document.getElementById("fPort").value || 22),
+        user: document.getElementById("fUser").value.trim(),
+        uid: Number(document.getElementById("fUid").value || 0),
+        slot: document.getElementById("fSlot").value,
+        listenerPort: Number(document.getElementById("fWinPort").value || 17898),
+      };
+      if (!item.tag || !item.host || !item.user) return toast("标签、IP 和用户名不能为空");
+      if (editIndex >= 0) appConfig.servers[editIndex] = item;
+      else appConfig.servers.push(item);
+      await api("/api/config", appConfig);
+      closeModal("serverModal");
+      toast("已保存到本地 ~/.research-mobile/ui-config.json");
+      refreshAll();
+    }
+
+    async function deleteServer(idx) {
+      if (!confirm(`确定从控制台移除 ${appConfig.servers[idx].tag}？（不会影响服务器上的已有配置）`)) return;
+      appConfig.servers.splice(idx, 1);
+      await api("/api/config", appConfig);
+      refreshAll();
+    }
+
+    function openWinModal() {
+      document.getElementById("wCampus").value = appConfig.campusAdapter || "";
+      document.getElementById("wGw").value = appConfig.campusGateway || "";
+      document.getElementById("wSrvIp").value = (appConfig.servers[0] && appConfig.servers[0].host) || "";
+      document.getElementById("winModal").classList.add("open");
+    }
+
+    async function saveWinConfig() {
+      appConfig.campusAdapter = document.getElementById("wCampus").value.trim();
+      appConfig.campusGateway = document.getElementById("wGw").value.trim();
+      await api("/api/config", appConfig);
+      closeModal("winModal");
+      toast("已保存 Windows 网卡配置");
+      refreshAll();
+    }
+
+    async function applyWinRouting() {
+      await saveWinConfig();
+      const serverIp = document.getElementById("wSrvIp").value.trim();
+      const r = await api("/api/windows/action", {
+        action: "apply_routing",
+        campusAdapter: appConfig.campusAdapter,
+        campusGateway: appConfig.campusGateway,
+        serverIp
+      });
+      toast(r.ok ? "已弹出 UAC 路由窗口" : r.stderr);
+    }
+
+    async function runWinAction(action) {
+      const serverIp = (appConfig.servers[0] && appConfig.servers[0].host) || "";
+      const r = await api("/api/windows/action", {
+        action,
+        campusAdapter: appConfig.campusAdapter,
+        campusGateway: appConfig.campusGateway,
+        serverIp
+      });
+      toast(r.ok ? "已弹出 UAC 窗口" : r.stderr);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    refreshAll();
+  </script>
+</body>
+</html>
