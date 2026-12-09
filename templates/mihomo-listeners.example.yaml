@@ -1,0 +1,24 @@
+# Clash Verge Rev / Mihomo 覆写示例（Merge 到现有 listeners，切勿替换完整订阅）
+# 注意：
+# 1. 将 REPLACE_WITH_24_CHAR_RANDOM_PASSWORD_S1 / S2 替换为本地生成的 >=24 位纯字母数字随机密码
+# 2. 确保配置中不要把 127.0.0.1/8 放进 skip-auth-prefixes（否则本地回环会跳过认证）
+
+skip-auth-prefixes:
+  - 192.0.2.1/32
+
+listeners:
+  - name: research-s1
+    type: mixed
+    port: 17898
+    listen: 127.0.0.1
+    users:
+      - username: research-s1
+        password: REPLACE_WITH_24_CHAR_RANDOM_PASSWORD_S1
+
+  - name: research-s2
+    type: mixed
+    port: 17899
+    listen: 127.0.0.1
+    users:
+      - username: research-s2
+        password: REPLACE_WITH_24_CHAR_RANDOM_PASSWORD_S2

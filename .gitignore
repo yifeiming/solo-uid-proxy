@@ -1,0 +1,19 @@
+# Local secrets and credentials (NEVER commit)
+credentials.env
+proxy.env
+dns.env
+redsocks.conf
+*.key
+*.pem
+
+# Backups and generated host-specific outputs
+*.bak
+*.bak.*
+ResearchMobile-backup-*
+candidate-*/
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
