@@ -392,7 +392,7 @@
       const svcs = (r.services || "").split(",").filter(Boolean);
       const allActive = svcs.length === 4 && svcs.every(x => x === "active");
       box.innerHTML = `
-        ${pill(r.sshok ? "ok" : "err", "SSH " + (r.sshok ? "通" : "断"))}
+        ${pill(r.sshOk ? "ok" : "err", "SSH " + (r.sshOk ? "通" : "断"))}
         ${pill(r.sock === "YES" ? "ok" : "err", "Socket " + (r.sock || "?"))}
         ${pill(allActive ? "ok" : "warn", "服务 " + (allActive ? "4/4 active" : (r.services || "异常")))}
         ${pill(r.example === "200" ? "ok" : "err", "example " + (r.example || "000"))}
