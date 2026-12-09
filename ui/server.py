@@ -156,9 +156,9 @@ def test_server(srv: dict) -> dict:
     remote_script = (
         "echo SERVICES=$(systemctl is-active research-mobile-acl.service research-mobile.socket "
         "research-mobile-redsocks.service research-mobile-dns.service 2>/dev/null | tr '\\n' ','); "
-        + (f"echo SOCK=$(test -S '{sock_path}' && echo YES || echo NO); " if sock_path else "echo SOCK=UNKNOWN; ")
-        + "echo EXAMPLE=$(env -i PATH=/usr/bin:/bin curl --max-time 10 -s -o /dev/null -w '%{http_code}' https://example.com 2>/dev/null || true); "
-        + "echo OPENAI=$(env -i PATH=/usr/bin:/bin curl --max-time 12 -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models 2>/dev/null || true)"
+        + (f"echo SOCK=$(ss -lx 2>/dev/null | grep -Fq '{sock_path}' && echo YES || echo NO); " if sock_path else "echo SOCK=UNKNOWN; ")
+        + "echo EXAMPLE=$(env -i PATH=/usr/bin:/bin curl --max-time 6 -s -o /dev/null -w '%{http_code}' https://example.com 2>/dev/null || true); "
+        + "echo OPENAI=$(env -i PATH=/usr/bin:/bin curl --max-time 6 -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models 2>/dev/null || true)"
     )
     rc, out, err = run_cmd(
         ["ssh", "-F", "NUL", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-p", str(port), f"{user}@{host}", remote_script],
@@ -286,7 +286,7 @@ def tunnel_action(payload: dict) -> dict:
     if action == "stop":
         ps = (
             f"Stop-ScheduledTask -TaskName '{task_name}' -ErrorAction SilentlyContinue; "
-            f"Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -like '*-TaskTag*{tag}*' }} | "
+            f"Get-CimInstance Win32_Process | Where-Object {{ $_.ProcessId -ne $PID -and $_.CommandLine -like '*tunnel_keeper.ps1*' -and $_.CommandLine -like '*-TaskTag*{tag}*' }} | "
             f"ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}"
         )
         rc, out, err = run_ps(ps)
