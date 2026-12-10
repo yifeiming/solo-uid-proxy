@@ -117,10 +117,14 @@ $fwObj = if ($fw) {
 } else {
     [PSCustomObject]@{ exists = $false; enabled = 'False'; action = 'None' }
 }
+$keepers = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*tunnel_keeper.ps1*' } | ForEach-Object { $_.CommandLine })
 $tasks = @(Get-ScheduledTask -TaskName 'ResearchMobile-Tunnel-*' | ForEach-Object {
+    $tname = $_.TaskName
+    $tag = $tname -replace '^ResearchMobile-Tunnel-',''
+    $alive = ($keepers | Where-Object { $_ -like "*-TaskTag*$tag*" }).Count -gt 0
     [PSCustomObject]@{
-        name = $_.TaskName
-        state = [string]$_.State
+        name = $tname
+        state = if ($alive) { 'Running' } else { [string]$_.State }
     }
 })
 [PSCustomObject]@{
